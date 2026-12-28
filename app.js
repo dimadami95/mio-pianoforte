@@ -8,7 +8,7 @@ const S = { stars: {}, names: true, hand: true, voice: true, speed: 1, last: nul
 try { Object.assign(S, JSON.parse(localStorage.getItem('mio-pianoforte') || '{}')); } catch (e) {}
 // Canzoni importate da file MIDI
 const addSong = x => { x = validSong(x); if (x && !SONGS.some(y => y.id === x.id)) SONGS.push(x); return x; };
-S.mine = Array.isArray(S.mine) ? S.mine : []; S.gone = S.gone || []; S.mine.forEach(addSong);
+S.mine = Array.isArray(S.mine) ? S.mine : []; S.gone = S.gone || []; if (!S.slow) { S.speed = .5; S.slow = 1; } S.mine.forEach(addSong);
 // Database interno (IndexedDB): resta sul dispositivo, nessun server.
 let base = null;
 const store = m => base.transaction('dati', m).objectStore('dati');
@@ -22,7 +22,7 @@ try {
       try {
         const v = q.result ? JSON.parse(q.result) : null, fresh = !localStorage.getItem('mio-pianoforte');
         if (v) {
-          if (fresh) for (const k of ['names', 'hand', 'voice', 'speed', 'mic', 'guide', 'name']) if (k in v) S[k] = v[k];
+          if (fresh) for (const k of ['names', 'hand', 'voice', 'speed', 'mic', 'guide', 'name']) if (k in v && (k !== 'speed' || v.slow)) S[k] = v[k];
           for (const k in v.stars) S.stars[k] = Math.max(S.stars[k] || 0, +v.stars[k] || 0);
           S.gone = [...new Set([...S.gone, ...(v.gone || [])])];
           for (const x of v.mine || []) if (!S.gone.includes(x.id) && !S.mine.some(y => y.id === x.id)) { const y = addSong(x); if (y) S.mine.push(y); }
@@ -39,14 +39,16 @@ const cat = `<svg class="cat" viewBox="0 0 140 150" aria-hidden="true"><path cla
 const BACK = '<button class="back" id="back" aria-label="Indietro"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>';
 
 /* ---------- suono ---------- */
+let mic = null; // microfono, vedi sotto
 let ac, out, vol; const bufs = {}, live = new Map();
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} };
 function audio() {
   if (!ac) {
-    session('playback'); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    session(S.mic ? 'play-and-record' : 'playback'); const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     ac = new A(); out = ac.createDynamicsCompressor(); vol = ac.createGain(); vol.gain.value = 1.1; out.connect(vol); vol.connect(ac.destination);
   }
   if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (mic && mic.ac.state !== 'running') mic.ac.resume().catch(() => {});
 }
 addEventListener('pointerdown', audio, true); addEventListener('pointerup', audio, true);
 function note(m, vol = .8, dur = 0) {
@@ -67,7 +69,7 @@ function speak(txt, then) {
   if (!S.voice || !window.speechSynthesis) return void setTimeout(end, 500);
   const u = new SpeechSynthesisUtterance(txt); u.lang = 'it-IT'; u.rate = .95; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('it')); if (v) u.voice = v;
   let on = false; u.onstart = () => { if (n === talkN) on = talking = true; }; u.onend = u.onerror = end; speechSynthesis.speak(u);
-  setTimeout(() => { if (!on) end(); }, 1500); setTimeout(end, 15000);
+  setTimeout(() => { if (!on) end(); }, 1500); setTimeout(end, 2500 + txt.length * 90);
 }
 const hush = () => { talkN++; talking = false; try { speechSynthesis.cancel(); } catch (e) {} };
 
@@ -111,7 +113,7 @@ ${GAMES.map((g, i) => `<button class="bk" data-game="${g.id}" style="top:${at[i]
     const o = [['voice', 'Voce', 'Biscroma legge le istruzioni'], ['names', 'Nomi delle note', 'Do, Re, Mi sui tasti e sulle note'], ['hand', 'Mano animata', 'Fa vedere quale dito usare'], ['guide', 'Canzone intera in “A tempo”', 'Il telefono suona anche la sua parte. Se la spegni, suona solo l’altra mano e il microfono dà le stelle'], ['mic', 'Microfono automatico', 'Si accende da solo quando apri una lezione']];
     H.innerHTML = `<div class="in"><h1>Opzioni</h1><div class="songs">${o.map(([k, a, b]) => `<button class="opt" role="switch" aria-checked="${S[k]}" data-k="${k}"><span><b class="f">${a}</b><small>${b}</small></span><i class="sw"></i></button>`).join('')}</div>
 ${S.name ? '<button class="cta alt" id="cn" style="margin-bottom:22px">Cambia nome</button>' : ''}<h2>Con la pianola</h2><div class="txt"><p>Appoggia il telefono sul leggio, girato in orizzontale. In “Impara” l’app sente la pianola col microfono, ti aspetta e suona l’altra mano insieme a te.</p><p>In “A tempo” il telefono suona tutta la canzone e tu la suoni sopra. Funziona anche senza microfono.</p><p>Tieni la pianola un po’ più forte del telefono.</p><p>Con due mani insieme il microfono può sbagliare. Se si blocca, tocca il tasto giusto sullo schermo.</p><p>Il microfono serve solo a riconoscere le note, sul momento. Niente viene registrato o inviato.</p></div>
-<h2>Come esercitarsi</h2><div class="txt"><p>Dieci minuti al giorno valgono più di un’ora la domenica. Prima una mano, poi l’altra, poi insieme. Se ti sbagli sempre nello stesso punto, abbassa la velocità al 50%.</p></div>
+<h2>Come esercitarsi</h2><div class="txt"><p>Dieci minuti al giorno valgono più di un’ora la domenica. Prima una mano, poi l’altra, poi insieme. Se ti sbagli sempre nello stesso punto, abbassa la velocità: 50, 35 o 25%.</p></div>
 <h2>Colori</h2><div class="txt"><p><b style="color:#8a0836">Rosso: mano destra.</b> <b style="color:#083f78">Blu: mano sinistra.</b> I numeri da 1 a 5 sono le dita, dal pollice al mignolo.</p></div><h2>Dati</h2><div class="txt"><p>Stelle e canzoni aggiunte restano solo su questo dispositivo. L’app non usa intelligenza artificiale e, dopo la prima apertura, funziona anche senza internet.</p></div></div>`;
     if ($('cn')) $('cn').onclick = () => { S.name = ''; save(); tab = 'path'; show(); };
     H.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { S[b.dataset.k] = !S[b.dataset.k]; save(); show(); });
@@ -154,7 +156,7 @@ function stopAll() { (G.timers || []).forEach(clearTimeout); for (const m of [..
 function card() {
   const c = L.cards[ci]; $('done').hidden = true; $('ptitle').textContent = L.t; $('dots').firstChild.style.width = (ci + 1) / L.cards.length * 100 + '%';
   $('say').innerHTML = cat + '<span></span>'; $('say').lastChild.textContent = c.say;
-  start(c.k); if (S.mic && !mic && !noMic && c.k !== 'info' && c.k !== 'listen') micOn(true); const g = G; speak(c.say, () => { if (G === g) g.hold = false, g.ask === 'ear' && replay(); });
+  start(c.k); if (S.mic && !mic && !noMic && c.k !== 'info' && c.k !== 'listen') micOn(0); const g = G; speak(c.say, () => { if (G === g) g.hold = false, g.ask === 'ear' && replay(); });
 }
 function start(mode) {
   const c = L.cards[ci]; if (G) stopAll();
@@ -166,15 +168,16 @@ function start(mode) {
   while (blk(lo)) lo--; while (blk(hi)) hi++;
   if (!c.range) { const min = clamp(Math.floor(innerWidth / 85) - 1, 7, 14); while (wi(hi) - wi(lo) < min) { hi = up(hi, 1); if (wi(hi) - wi(lo) < min) lo = up(lo, -1); } }
   const ask = mode === 'listen' || mode === 'info' ? null : c.ask;
-  G = { c, mode, h, ev, vis, all, lo, hi, ask, bars: c.grid ? Array.from({ length: Math.round(Math.max(R.len, Lh.len) / c.m) }, (_, i) => (i + 1) * c.m) : R.bars.length ? R.bars : Lh.bars, len: Math.max(R.len, Lh.len), idx: 0, now: mode === 'learn' ? -1 : mode === 'tempo' ? -(c.m || 4) : -.6, wrong: 0, clean: 0, evWrong: 0, hold: mode !== 'learn', loops: 0, played: new Set(), timers: [], down: new Map(), fx: [], hands: {}, beat: -99, bpm: c.bpm || 84, lastOn: 0 };
+  G = { c, mode, h, ev, vis, all, lo, hi, ask, bars: c.grid ? Array.from({ length: Math.round(Math.max(R.len, Lh.len) / c.m) }, (_, i) => (i + 1) * c.m) : R.bars.length ? R.bars : Lh.bars, len: Math.max(R.len, Lh.len), idx: 0, now: mode === 'learn' ? -1 : mode === 'tempo' ? -(c.m || 4) : -.6, wrong: 0, clean: 0, evWrong: 0, hold: mode !== 'learn', loops: 0, played: new Set(), timers: [], down: new Map(), fx: [], hands: {}, beat: -99, bpm: c.h ? c.bpm || 84 : (c.bpm || 84) * 1.4, // le lezioni sono già scritte lente
+    lastOn: 0 };
   if (mode === 'learn') G.hold = false;
   $('seg').hidden = c.k === 'info' || !!c.ask || !!L.game || L.id === null;
   $('seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
-  $('spd').hidden = !!c.ask; $('spd').textContent = S.speed * 100 + '%';
+  $('spd').hidden = !!c.ask; $('spd').textContent = Math.round(S.speed * 100) + '%';
   $('go').textContent = c.ask === 'ear' ? 'Riascolta' : L.id === null ? 'Ripeti' : c.k === 'info' ? 'Ho capito' : 'Salta'; $('go').style.marginLeft = c.k === 'info' || c.ask || L.game || L.id === null ? 'auto' : '';
 }
 $('seg').onclick = e => { const b = e.target.closest('button'); if (b) { hush(); start(b.dataset.m); G.hold = false; } };
-$('spd').onclick = () => { S.speed = S.speed === 1 ? .5 : S.speed === .5 ? .75 : 1; $('spd').textContent = S.speed * 100 + '%'; save(); };
+$('spd').onclick = () => { const v = [1, .75, .5, .35, .25]; S.speed = v[(v.indexOf(S.speed) + 1) % v.length]; $('spd').textContent = Math.round(S.speed * 100) + '%'; save(); };
 $('voice').onclick = () => { const v = S.voice; S.voice = true; speak(L.cards[ci].say); S.voice = v; };
 $('go').onclick = () => {
   if (G.ask === 'ear') return replay(); if (L.id === null) { start('listen'); G.hold = false; return; }
@@ -222,50 +225,70 @@ function judge(m, soft) {
 }
 
 /* ---------- microfono ---------- */
-let mic = null;
 const micSay = t => { $('micmsg').textContent = t; $('micmsg').hidden = false; clearTimeout(micSay.t); micSay.t = setTimeout(() => $('micmsg').hidden = true, 6000); };
-function micOff() { if (mic) { mic.st.getTracks().forEach(t => t.stop()); mic.src.disconnect(); mic = null; session('playback'); if (vol) vol.gain.value = 1.1; } $('mic').classList.remove('on'); $('mic').setAttribute('aria-pressed', false); }
+function micClose() { if (!mic) return; const m = mic; mic = null; m.st.getTracks().forEach(t => { t.onended = null; t.stop(); }); try { m.src.disconnect(); m.ac.close().catch(() => {}); } catch (e) {} }
+function micOff() { micClose(); if (vol) vol.gain.value = 1.1; $('mic').classList.remove('on'); $('mic').setAttribute('aria-pressed', false); }
 let noMic = false, asking = false;
-$('mic').onclick = () => { if (mic) { S.mic = false; save(); return micOff(); } S.mic = true; save(); micOn(false); };
-async function micOn(quiet) {
+$('mic').onclick = () => { if (mic) { S.mic = false; save(); return micOff(); } S.mic = true; save(); micOn(0); };
+// Il microfono ha un motore audio tutto suo, creato dopo il permesso: su iPad quello già aperto può restare muto.
+async function micOn(tries) {
   if (asking) return; asking = true;
   try {
     if (!navigator.mediaDevices) throw 0; session('play-and-record');
     const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     if ($('play').hidden) { asking = false; return st.getTracks().forEach(t => t.stop()); }
-    audio(); const src = ac.createMediaStreamSource(st), an = ac.createAnalyser(), sp = ac.createAnalyser(); an.fftSize = 4096; sp.fftSize = 8192; sp.smoothingTimeConstant = 0; src.connect(an); src.connect(sp);
-    mic = { st, src, an, sp, b: new Float32Array(4096), s: new Float32Array(4096), env: [], on: 0, cand: -1, n: 0 };
-    $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed', true); if (vol) vol.gain.value = 1.8; micSay('Ti ascolto! Suona sulla tua pianola.');
-  } catch (e) { session('playback'); micSay('Qui il microfono non è disponibile. Apri l’app con Safari e dai il permesso; con “A tempo” puoi suonare lo stesso insieme alla canzone.'); noMic = true; }
+    const A = window.AudioContext || window.webkitAudioContext, c = new A(); if (c.state !== 'running') c.resume().catch(() => {});
+    const src = c.createMediaStreamSource(st), an = c.createAnalyser(), sp = c.createAnalyser(), zero = c.createGain(); an.fftSize = 4096; sp.fftSize = 8192; sp.smoothingTimeConstant = 0; zero.gain.value = 0;
+    src.connect(an); src.connect(sp); an.connect(zero); sp.connect(zero); zero.connect(c.destination);
+    mic = { st, ac: c, src, an, sp, b: new Float32Array(4096), s: new Float32Array(4096), env: [], on: 0, cand: -1, n: 0, tries: +tries || 0, alive: performance.now() };
+    c.onstatechange = () => { if (mic && mic.ac === c && c.state !== 'running') c.resume().catch(() => {}); };
+    st.getTracks().forEach(t => t.onended = () => { if (mic && mic.st === st) micAgain(); });
+    audio(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed', true); if (vol) vol.gain.value = 1.8; if (!mic.tries) micSay('Ti ascolto! Suona sulla tua pianola.');
+  } catch (e) { micOff(); micSay('Qui il microfono non è disponibile. Apri l’app con Safari e dai il permesso; con “A tempo” puoi suonare lo stesso insieme alla canzone.'); noMic = true; }
   asking = false;
 }
+function micAgain() { const n = mic ? mic.tries + 1 : 1; micClose(); if (n <= 3) return void micOn(n); micOff(); noMic = true; micSay('Il microfono è acceso ma non sento niente. Tocca il microfono per riprovare, o chiudi e riapri l’app.'); }
 function listenMic(t) {
-  if (!mic || !G || talking || (G.mode !== 'learn' && G.mode !== 'tempo') || t < (G.mute || 0) || guided() || t - (mic.last || 0) < 35) return; mic.last = t;
-  mic.an.getFloatTimeDomainData(mic.b); let e = 0; for (let i = 3072; i < 4096; i++) e += mic.b[i] ** 2; e = Math.sqrt(e / 1024);
-  const old = Math.min(...mic.env.slice(-2), 9); mic.env.push(e); if (mic.env.length > 9) mic.env.shift(); mic.lvl = e;
-  if (e < .004) { mic.cand = -1; return; }
-  if (e > old * 1.5 && t - mic.on > 160 && t - mineAt > 170) mic.on = t; // il colpo del telefono non conta
+  if (!mic || t - (mic.last || 0) < 35) return; mic.last = t;
+  mic.an.getFloatTimeDomainData(mic.b); let e = 0; for (let i = 3072; i < 4096; i++) e += mic.b[i] ** 2; e = Math.sqrt(e / 1024); mic.lvl = e;
+  if (e > 1e-7) { mic.alive = t; mic.tries = 0; } else if (t - mic.alive > 2500) return micAgain(); // silenzio assoluto = microfono muto: riparti
+  if (!G || (G.mode !== 'learn' && G.mode !== 'tempo') || t < (G.mute || 0) || guided()) return;
+  const old = Math.min(...mic.env.slice(-2), 9); mic.env.push(e); if (mic.env.length > 9) mic.env.shift();
+  if (e < .0025) { mic.cand = -1; return; }
+  if (e > old * 1.4 && t - mic.on > 160 && t - mineAt > 170) mic.on = t; // il colpo del telefono non conta
   for (const [m, x] of mine) if (x < t) mine.delete(m);
   const want = G.mode === 'learn' ? (G.ev[G.idx] ? G.ev[G.idx].n.filter(n => !n.ok) : []) : G.ev.flatMap(e => e.n).filter(n => !n.ok && Math.abs(n.t - G.now) < .3 / spb()); if (!want.length) return;
   const fresh = mic.on > (G.lastDone || 0) + 100; // serve un colpo nuovo, così una nota ripetuta non vale due volte
   if (G.mode === 'learn' && G.ev[G.idx].n.length > 1 || G.mode === 'tempo' && want.length > 1) {
     if (fresh && t - mic.on >= 90) peaks(want, t); return;
   }
-  const p = pitch(mic.b, ac.sampleRate); if (!p || p.clear < .85) { mic.cand = -1; byPeak(want, t, fresh); return; }
-  const m = Math.round(hzToMidi(p.hz)); if (mine.has(m) && !want.some(n => n.m === m)) { byPeak(want, t, fresh); return; } if (m === mic.cand) mic.n++; else { mic.cand = m; mic.n = 1; }
-  if (mic.n < 2) return; const ok = want.some(n => n.m === m || (G.c.pc && (n.m - m) % 12 === 0) || G.c.any);
-  if (ok && (fresh || !G.lastPitch || G.lastPitch !== m)) heard(m, t); else if (!ok && !mine.has(m) && fresh && mic.n === 5 && m !== G.lastPitch && (m - want[0].m) % 12) { G.down.set(m, t + 250); judge(m); }
+  const p = pitch(mic.b, mic.ac.sampleRate), good = p && p.clear >= .85, m = good ? Math.round(hzToMidi(p.hz)) : -1;
+  if (!good || (mine.has(m) && !want.some(n => n.m === m))) { mic.cand = -1; byPeak(want, t, fresh, -1); return; }
+  if (m === mic.cand) mic.n++; else { mic.cand = m; mic.n = 1; }
+  const ok = want.some(n => n.m === m || (G.c.pc && (n.m - m) % 12 === 0) || G.c.any);
+  if (!ok && byPeak(want, t, fresh, m)) return; // prima i picchi: due note che vibrano insieme confondono l'altezza
+  if (mic.n < (talking ? 3 : 2)) return;
+  if (ok) { if (fresh || !G.lastPitch || G.lastPitch !== m) heard(m, t); return; }
+  if (!talking && !mine.has(m) && fresh && mic.n === 5 && p.clear > .97 && m !== G.lastPitch && (m - want[0].m) % 12) { G.down.set(m, t + 250); judge(m); }
 }
 // Più note insieme: cerca nello spettro i picchi delle note attese.
-function peaks(want, t) {
-  mic.sp.getFloatFrequencyData(mic.s); const bin = ac.sampleRate / 8192, top = Math.max(...mic.s.subarray(8, 700));
-  const pk = f => { const c = f / bin; let p = -200, s = -200; for (let i = Math.round(c * .985); i <= Math.round(c * 1.015); i++) p = Math.max(p, mic.s[i]); for (const q of [.945, 1.058]) s = Math.max(s, mic.s[Math.round(c * q)]); return p > top - 34 && p > s + 5; };
-  for (const n of want) { const f = 440 * 2 ** ((n.m - 69) / 12); if (pk(f) || (n.m < 55 && pk(2 * f) && pk(3 * f))) heard(n.m, t); }
+function peaks(want, t, drop = 34) {
+  mic.sp.getFloatFrequencyData(mic.s); const bin = mic.ac.sampleRate / 8192, top = Math.max(...mic.s.subarray(8, 700)); let any = false;
+  const pk = f => { const c = f / bin; let p = -200, s = -200; for (let i = Math.round(c * .985); i <= Math.round(c * 1.015); i++) p = Math.max(p, mic.s[i]); for (const q of [.945, 1.058]) s = Math.max(s, mic.s[Math.round(c * q)]); return p > top - drop && p > s + 5; };
+  for (const n of want) { const f = 440 * 2 ** ((n.m - 69) / 12); if (pk(f) || (n.m < 55 && pk(2 * f) && pk(3 * f))) { heard(n.m, t); any = true; } }
+  return any;
 }
-// Il telefono copre la pianola: usa i picchi, ma non per note che sono armoniche di quelle del telefono.
-function byPeak(want, t, fresh) {
-  if (!mine.size || !fresh || t - mic.on < 90) return;
-  peaks(want.filter(n => ![...mine.keys()].some(m => [0, 12, 19, 24, 28, 31, 34, 36].includes(n.m - m))), t);
+// Altre note vibrano ancora: accetta la nota attesa se è tra i picchi forti e non è un'armonica di ciò che già suona.
+function byPeak(want, t, fresh, m) {
+  const now = t - mineAt < 350, loud = [...mine.keys()], src = [...(now ? loud : []), ...(m > 0 ? [m] : []), ...(G.lastPitch ? [G.lastPitch] : [])];
+  want = want.filter(n => !src.some(x => [0, 12, 19, 24, 28, 31, 34, 36].includes(n.m - x))); if (!want.length) return false;
+  // quanto è cresciuta la nota attesa nell'ultimo istante? Un salto netto è un tasto appena premuto
+  mic.sp.getFloatFrequencyData(mic.s); const c = 440 * 2 ** ((want[0].m - 69) / 12) / (mic.ac.sampleRate / 8192); let v = -200; for (let i = Math.round(c * .985); i <= Math.round(c * 1.015); i++) v = Math.max(v, mic.s[i]);
+  if (mic.hm !== want[0].m) { mic.hm = want[0].m; mic.h = []; } mic.h.push([t, v]); mic.h = mic.h.filter(x => t - x[0] < 350);
+  const before = mic.h.filter(x => t - x[0] > 90), risen = want.length === 1 && before.length && v - Math.min(...before.map(x => x[1])) > 14;
+  const echo = loud.some(x => [0, 12, 19, 24, 28, 31, 34, 36].includes(want[0].m - x)); // può essere il telefono: serve il salto netto
+  if (!risen && (echo || !fresh || t - mic.on < 90 || t - mic.on > 600)) return false;
+  return peaks(want, t, 22);
 }
 function heard(m, t) { G.lastPitch = m; G.down.set(m, t + 250); judge(m, true); G.lastDone = t; }
 
@@ -351,8 +374,9 @@ function frame(t) {
   // tempo
   const cur = G.ev[G.idx];
   if (!busy) {
-    if (G.mode === 'learn') { const to = cur ? cur.t : G.len; G.now = Math.min(to, G.now + Math.max(dt / spb(), (to - G.now) * dt * 4)); if (Math.abs(to - G.now) < .01) G.now = to;
-      if (!G.ask) for (const n of G.all) if (!G.played.has(n) && n.t <= Math.max(G.now, G.idx ? G.ev[G.idx - 1].t : -9) && (!cur || n.t < cur.t)) { G.played.add(n); if (G.h !== 'b' && n.h !== G.h) auto(n.m, .6, n.d * spb()); } }
+    if (G.mode === 'learn') { const to = cur ? cur.t : G.len; const acc = G.h !== 'b' && G.now > -.05 && G.all.some(n => n.h !== G.h && !G.played.has(n) && n.t < to); // l'altra mano va a tempo, senza rincorrere
+      G.now = Math.min(to, G.now + (acc ? dt / spb() : Math.max(dt / spb(), (to - G.now) * dt * 4))); if (Math.abs(to - G.now) < .01) G.now = to;
+      if (!G.ask) for (const n of G.all) if (!G.played.has(n) && n.t <= Math.max(G.now, G.idx ? G.ev[G.idx - 1].t : -9) && (!cur || n.t < cur.t)) { G.played.add(n); if (G.h !== 'b' && n.h !== G.h && n.t >= (G.idx ? G.ev[G.idx - 1].t : -9) - .01) auto(n.m, .6, n.d * spb()); } }
     else if (!G.hold && !(G.mode === 'info' && talking)) {
       G.now += dt / spb(); const b = Math.floor(G.now); if (G.mode === 'tempo' && b !== G.beat && G.now < G.len) { G.beat = b; const m = G.c.m || 4; click(((b % m) + m) % m === 0); }
       for (const n of G.all) if (!G.played.has(n) && G.now >= n.t) { G.played.add(n); const own = G.h === 'b' || n.h === G.h; if (G.mode === 'listen' ? own || G.c.h : G.mode === 'info' ? !G.loops : guided() || !own) auto(n.m, G.mode === 'tempo' && !own ? .6 : .8, n.d * spb() * .95); }
