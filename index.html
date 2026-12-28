@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Il mio pianoforte</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png"><link rel="icon" href="icona-180.png">
+<meta name="theme-color" content="#cfb4f7"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pianoforte">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;800&family=Noto+Music&display=swap">
+<style>
+:root{color-scheme:light;--sun:#cfb4f7;--ink:#211a30;--r:#e0286a;--l:#1273cf;--w:#fff;--soft:#f0e6ff;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--sx:max(16px,env(safe-area-inset-left,0px));--dx:max(16px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--sun);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+h1,h2,h3,b.f{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:34px}h2{font-size:22px}h3{font-size:19px}p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--l);outline-offset:2px}
+svg{display:block}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + var(--t)) var(--dx) calc(96px + var(--b)) var(--sx)}
+.in{max-width:620px;margin:auto}
+[hidden]{display:none!important}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 22px;border-radius:26px;background:var(--ink);color:#fff;font:600 18px Fredoka,Nunito,sans-serif;text-align:center}
+.cta:active{transform:scale(.97)}.cta.alt{background:#fff;color:var(--ink)}
+.star{width:17px;height:17px;fill:#e2dccb}.star.on{fill:#f5a800}.stars{display:flex;gap:1px;flex:none}
+/* percorso */
+.hero{display:grid;grid-template-columns:1fr 140px;align-items:end;gap:6px}
+.hero>div{padding-bottom:16px;display:grid;gap:10px;justify-items:start}
+.hero .cat{width:140px;margin-bottom:-3px}
+.piano{position:relative;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--ink);display:grid;gap:3px}
+.wk{background:#fff;height:100px;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:0 12px 0 calc(50% + 12px)}
+.wk:active,.wk.next{background:var(--soft)}
+.wk .f{font-size:26px;display:block}.wk small{display:block;font-size:14px;line-height:1.2}
+.bar{height:6px;border-radius:3px;background:#e9e3d2;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--r)}
+.bk{position:absolute;left:0;width:50%;height:62px;background:var(--ink);color:#fff;border-radius:0 9px 9px 0;padding:0 10px 0 14px;display:flex;flex-direction:column;justify-content:center;box-shadow:inset -5px -4px 0 #41365a}
+.bk b{font:600 16px/1.15 Fredoka,Nunito,sans-serif}.bk small{font-size:13px;line-height:1.2;color:#d9d0ea}
+/* canzoni */
+.songs{display:grid;gap:3px;background:var(--ink);border:3px solid var(--ink);border-radius:14px;overflow:hidden;margin:10px 0 22px}
+.row{display:flex;align-items:center;gap:12px;background:#fff;width:100%;min-height:62px;padding:9px 12px}
+.row:active,.row.next{background:var(--soft)}
+.row span{flex:1}.row .stars{flex:none}.row small{display:block;font-size:14px;color:#5b5370}
+.dot{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 16px Fredoka,sans-serif;background:var(--ink)}
+.dot.r{background:var(--r)}.dot.l{background:var(--l)}.dot.b{background:linear-gradient(90deg,var(--l) 50%,var(--r) 50%)}
+.back{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.top{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+nav{position:absolute;left:0;right:0;bottom:0;background:var(--ink);display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + var(--b));z-index:2}
+nav button{flex:1;max-width:170px;min-height:46px;border-radius:23px;color:#fff;text-align:center;font:600 16px Fredoka,Nunito,sans-serif}
+nav [aria-current=true]{background:var(--sun);color:var(--ink)}
+.pop{display:grid;gap:12px;background:var(--r);color:#fff;border-radius:14px;padding:16px;margin:12px 0 6px}.pop p{margin-top:4px}
+.vh{position:absolute;opacity:0;width:1px;height:1px}label.cta{position:relative;cursor:pointer}label.cta:focus-within{outline:3px solid var(--l);outline-offset:2px}
+.form{display:grid;gap:14px;margin-top:18px}.form label{display:grid;gap:4px;font-weight:800}.form input,.form select{font:600 16px Nunito,sans-serif;min-height:48px;width:100%;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);padding:0 12px;-webkit-user-select:text;user-select:text}.err{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px}
+/* opzioni */
+.opt{display:flex;align-items:center;gap:12px;background:#fff;padding:12px 14px;min-height:62px}
+.opt span{flex:1}.opt small{display:block;font-size:14px;color:#5b5370}
+.sw{width:54px;height:32px;border-radius:16px;background:#bdb6c9;position:relative;flex:none}.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+[aria-checked=true] .sw{background:var(--r)}[aria-checked=true] .sw::after{transform:translateX(22px)}
+.txt{display:grid;gap:10px;margin:10px 0 22px}
+/* suona */
+#play{position:absolute;inset:0;background:var(--ink);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:var(--t) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);z-index:5}
+#phead{display:flex;align-items:center;gap:8px;padding:6px 10px;color:#fff}
+#phead h3{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:#3a3050;color:#fff}.ic.on{background:var(--r)}
+.ic svg{width:22px;height:22px}
+#dots{height:5px;background:#3a3050;position:absolute;top:calc(56px + var(--t));left:0;right:0}#dots i{display:block;height:100%;background:var(--sun);transition:width .3s}
+#say{display:flex;align-items:center;gap:10px;background:var(--sun);color:var(--ink);padding:10px 14px 10px 8px;margin-top:5px;font-size:16px;line-height:1.3;min-height:76px}
+#say svg{width:58px;flex:none}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+#stage{position:relative}
+#ctl{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + var(--b));background:var(--ink)}
+.seg{display:flex;flex:1;background:#3a3050;border-radius:23px;color:#fff}
+.seg button{flex:1;min-height:46px;border-radius:23px;text-align:center;font:600 15px Fredoka,sans-serif}.seg [aria-pressed=true]{background:#fff;color:var(--ink)}
+#spd{min-width:58px;min-height:46px;border-radius:23px;background:#3a3050;color:#fff;text-align:center;font:600 15px Fredoka,sans-serif}
+#go{min-height:46px;padding:0 18px;border-radius:23px;background:var(--sun);font:600 16px Fredoka,sans-serif}
+#micmsg{position:absolute;left:10px;right:10px;top:8px;background:#fff;border-radius:12px;padding:10px 12px;font-size:15px;z-index:3}
+#done{position:absolute;inset:0;background:var(--sun);display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;z-index:6}
+#done .cat{width:150px}#done .star{width:46px;height:46px;fill:#fff}#done .star.on{fill:var(--r);animation:pop .4s both}#done .star:nth-child(2){animation-delay:.15s}#done .star:nth-child(3){animation-delay:.3s}
+#done div.g{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.25)}}
+.tail{transform-origin:112px 118px;animation:tail 2.4s ease-in-out infinite alternate}@keyframes tail{to{transform:rotate(14deg)}}
+.lids{animation:blink 4s infinite;transform-origin:70px 62px}@keyframes blink{0%,94%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
+.hop .cat{animation:hop .25s}@keyframes hop{50%{transform:translateY(-7px)}}
+@media(orientation:landscape) and (max-height:520px){
+ #play{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+ #phead{grid-area:1/1}#phead h3{display:none}#ctl{grid-area:1/2;padding:6px 10px;background:none}
+ #say{grid-area:1/1;margin:5px 0 5px 58px;min-height:44px;max-height:50px;overflow:auto;scrollbar-width:none;padding:2px 10px;font-size:13px;line-height:1.18;border-radius:12px;margin-right:156px;z-index:1}#phead #quit{margin-right:auto}#say svg{display:none}
+ #phead{justify-content:space-between}#stage{grid-area:2/1/3/3}.seg{width:214px}#dots{display:none}
+ #done{grid-template-columns:auto auto;column-gap:30px}#done .cat{grid-row:1/5;align-self:center}
+}
+@media(min-width:700px) and (min-height:521px){
+ body{font-size:18px}h1{font-size:46px}h2{font-size:26px}.in{max-width:760px}.in.wide{max-width:980px}.hero{grid-template-columns:1fr 210px}.hero .cat{width:210px}
+ .wk .f{font-size:32px}.wk small,.bk small,.row small,.opt small{font-size:16px}.bk b{font-size:20px}.bk{padding-left:22px}.row{min-height:72px;padding:10px 18px}.row b.f{font-size:20px}
+ .wide .songs{grid-template-columns:1fr 1fr}.wide .songs .row:last-child:nth-child(odd){grid-column:1/-1}.pop{grid-template-columns:1fr auto;align-items:center;padding:22px}
+ #say{font-size:21px;padding:12px 24px 12px 16px;min-height:104px}#say svg{width:80px}#phead h3{font-size:21px}#ctl{padding-left:20px;padding-right:20px;gap:14px}.seg{max-width:520px}.seg button,#spd,#go{min-height:54px;font-size:18px}.seg,#spd,#go,.seg button{border-radius:27px}#spd{min-width:84px}#go{padding:0 32px;margin-left:auto}#done .cat{width:230px}#done .star{width:68px;height:68px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="home" class="view"></main>
+<nav id="nav"><button data-tab="path">Percorso</button><button data-tab="songs">Canzoni</button><button data-tab="opts">Opzioni</button></nav>
+<section id="play" hidden>
+ <div id="phead"><button class="ic" id="quit" aria-label="Esci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3 id="ptitle"></h3>
+ <button class="ic" id="voice" aria-label="Rileggi a voce"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a9 9 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+ <button class="ic" id="mic" aria-label="Ascolta il mio pianoforte" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+ <div id="dots"><i></i></div>
+ <div id="say"></div>
+ <div id="stage"><canvas id="cv" aria-label="Pentagramma, note che scendono e tastiera"></canvas><div id="micmsg" hidden role="status"></div></div>
+ <div id="ctl"><div class="seg" id="seg"><button data-m="listen">Ascolta</button><button data-m="learn">Impara</button><button data-m="tempo">A tempo</button></div><button id="spd" aria-label="Velocità"></button><button id="go">Avanti</button></div>
+ <div id="done" hidden></div>
+</section>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body></html>
